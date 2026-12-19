@@ -121,3 +121,58 @@ def test_seed_fixes_initial_weights(tmp_path, monkeypatch):
         weights[name] = torch.load(dev_dir(name) / "model.pt", weights_only=True)
     assert all(torch.equal(weights["a"][k], weights["b"][k]) for k in weights["a"])
     assert not all(torch.equal(weights["a"][k], weights["c"][k]) for k in weights["a"])
+
+
+def _set_ae():
+    torch.manual_seed(0)
+    return build_model("set_ae", hidden=(16, 16), k=4, latent_dim=4, n_out=30, dec_hidden=(32,))
+
+
+def test_fit_check_passed_changes_nothing(tmp_path, scaler):
+    """A fit check that passes trains exactly like a run without it (same weights, same history)."""
+    train, val = synthetic_pool(96, seed=1), synthetic_pool(48, seed=2)
+    m0, m1 = _set_ae(), _set_ae()
+    s0 = fit(m0, train, val, scaler, _cfg(), tmp_path / "plain")
+    s1 = fit(m1, train, val, scaler, _cfg(fit_check_max_val=1e9), tmp_path / "check")
+    assert "fit_check" not in s0
+    assert s1["fit_check"] == {"max_val": 1e9, "passed": True, "topup_epochs_done": 0}
+    assert s1["epochs_done"] == s0["epochs_done"] == 2 and len(s1["history"]) == 2
+    w0 = torch.load(tmp_path / "plain" / "model.pt", weights_only=True)
+    w1 = torch.load(tmp_path / "check" / "model.pt", weights_only=True)
+    assert all(torch.equal(w0[k], w1[k]) for k in w0)
+
+
+def test_fit_check_topup_runs_until_limit(tmp_path, scaler):
+    """An unreachable threshold gives exactly ``topup_epochs`` extra epochs, marked as top-up, on fresh jets."""
+    train, val = synthetic_pool(96, seed=1), synthetic_pool(48, seed=2)
+    s = fit(_set_ae(), train, val, scaler, _cfg(fit_check_max_val=0.0, topup_epochs=2), tmp_path)
+    assert s["status"] == "done" and s["epochs_done"] == 4
+    assert [h.get("phase") for h in s["history"]] == [None, None, "topup", "topup"]
+    assert [h["epoch"] for h in s["history"]] == [0, 1, 2, 3]
+    assert s["fit_check"] == {"max_val": 0.0, "passed": False, "topup_epochs_done": 2}
+    assert s["best_val_loss"] == min(h["val_loss"] for h in s["history"])
+    assert (tmp_path / "model.pt").exists()
+
+
+def test_fit_check_stops_when_passed(tmp_path, scaler):
+    """The top-up stops at the first epoch whose validation loss passes the check."""
+    train, val = synthetic_pool(96, seed=1), synthetic_pool(48, seed=2)
+    ref = fit(_set_ae(), train, val, scaler, _cfg(fit_check_max_val=0.0, topup_epochs=1), tmp_path / "ref")
+    # a threshold between the best loss after the planned epochs and after one top-up epoch
+    before = min(h["val_loss"] for h in ref["history"][:2])
+    after = ref["history"][2]["val_loss"]
+    if not after < before:  # the synthetic run may not improve; then only the limit case applies
+        return
+    thr = 0.5 * (before + after)
+    s = fit(_set_ae(), train, val, scaler, _cfg(fit_check_max_val=thr, topup_epochs=3), tmp_path / "stop")
+    assert s["fit_check"]["topup_epochs_done"] == 1 and s["fit_check"]["passed"]
+    assert s["epochs_done"] == 3
+
+
+def test_fit_check_resumes_from_finished_run(tmp_path, scaler):
+    """Copying a finished run's checkpoint and refitting with a fit check only adds the top-up epochs."""
+    train, val = synthetic_pool(96, seed=1), synthetic_pool(48, seed=2)
+    s0 = fit(_set_ae(), train, val, scaler, _cfg(), tmp_path)
+    s1 = fit(_set_ae(), train, val, scaler, _cfg(fit_check_max_val=0.0, topup_epochs=1), tmp_path)
+    assert s1["epochs_done"] == 3 and s1["history"][:2] == s0["history"]
+    assert s1["history"][2]["phase"] == "topup"

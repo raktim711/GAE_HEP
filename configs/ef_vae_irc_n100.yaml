@@ -1,0 +1,32 @@
+# IRC-safe energy-flow graph VAE with 100 constituents per jet: the "both changes together" model of
+# RESULTS.md section 11.3 (dev runs lt_n100ewmp_s1-3).  Same decoder, loss and kernels as ef_vae_gpu_n100.yaml;
+# the encoder is the IRC-safe energy-weighted message passing (EWMP) on a radius-0.3 graph.  ewmp_checkpoint keeps
+# the pairwise messages of 100 constituents within memory.  Used by notebooks/kaggle_irc100_seeds.ipynb, which
+# tests training-length, warm-up and fit-check fixes for the under-fitting seed (seed 3: val loss 0.266).
+model: ef_ae
+model_args:
+  hidden: [48, 48, 48]
+  k: 16
+  latent_dim: 4
+  n_out: 32
+  dec_hidden: [256, 256]
+  sigmas: [0.02, 0.05]
+  variational: true
+  beta: 0.001
+  encoder: ewmp
+  radii: [0.3]
+  ewmp_checkpoint: true
+extra_scores: [kl]
+data:
+  n_const: 100
+train:
+  epochs: 2
+  jets_per_epoch: 120000
+  batch_size: 256
+  lr: 0.001
+  weight_decay: 0.0001
+  patience: 3
+  val_jets: 20000
+  time_budget_min: 100
+  threads: 1
+  device: cpu
