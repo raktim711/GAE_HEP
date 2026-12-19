@@ -21,7 +21,7 @@ import torch
 import yaml
 from scipy.stats import spearmanr
 
-from gaehep.config import load_json, results_dir, run_metadata, save_json, seed_everything
+from gaehep.config import load_json, require_weights, results_dir, run_metadata, save_json, seed_everything
 from gaehep.data.dataset import iterate_batches
 from gaehep.eval.evaluate import aggregate, region_mask
 from gaehep.eval.metrics import auc, summarize
@@ -375,7 +375,9 @@ def dev_eval_run(run: str, log=print) -> dict[str, Any]:
     data = Data.from_config(cfg.get("data"))
     scaler = data.scaler()
     model = build_model(cfg["model"], **cfg.get("model_args", {}))
-    model.load_state_dict(torch.load(src / "model.pt", weights_only=True, map_location="cpu"))
+    model.load_state_dict(
+        torch.load(require_weights(src / "model.pt"), weights_only=True, map_location="cpu")
+    )
     torch.set_num_threads(TrainConfig.from_dict(cfg.get("train")).threads)
     with np.load(src / "scores.npz") as f:
         s_bkg = f["bkg_val"] if "bkg_val" in f.files else None
@@ -651,7 +653,7 @@ def promote(dev_run: str, name: str, log=print) -> dict[str, Any]:
         )
     dst.mkdir(parents=True, exist_ok=True)
     for f in ("model.pt", "history.json"):
-        shutil.copy2(src / f, dst / f)
+        shutil.copy2(require_weights(src / f), dst / f)
     cfg = yaml.safe_load((src / "config.yaml").read_text())
     cfg["promoted_from_dev_run"] = dev_run
     return run(cfg, name, stages=("score", "evaluate"), log=log)

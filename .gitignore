@@ -13,6 +13,10 @@ dist/
 *.h5
 *.npy
 *.pt
+# model checkpoints and per-run figures live in the archive commit 86bb8a2 (`make restore-archive` brings them back)
+results/models/*/model.pt
+results/runs/*/figures/*.png
+!results/runs/set_ae/figures/reconstructions.png
 *.ckpt
 results/runs/*/checkpoint*
 results/runs/*/scores*.npz

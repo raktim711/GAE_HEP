@@ -57,6 +57,17 @@ def results_dir() -> Path:
     return Path(os.environ.get("GAEHEP_RESULTS", REPO_ROOT / "results"))
 
 
+RESTORE_HINT = "run `make restore-archive` (or `gaehep restore-archive`) to fetch the committed checkpoints"
+
+
+def require_weights(path: str | Path) -> Path:
+    """``path`` if the checkpoint exists, else FileNotFoundError with a hint on restoring the archived ones."""
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"checkpoint not found: {path}; {RESTORE_HINT}")
+    return path
+
+
 def load_yaml(path: str | Path) -> dict[str, Any]:
     with open(path) as fh:
         return yaml.safe_load(fh) or {}

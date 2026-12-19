@@ -43,7 +43,15 @@ import numpy as np
 from scipy import stats
 from scipy.optimize import minimize
 
-from gaehep.config import BLACKBOX_WINDOWS, load_json, results_dir, run_metadata, save_json
+from gaehep.config import (
+    BLACKBOX_WINDOWS,
+    RESTORE_HINT,
+    load_json,
+    require_weights,
+    results_dir,
+    run_metadata,
+    save_json,
+)
 from gaehep.eval import posthoc as P
 from gaehep.eval.bumphunt import DEFAULT_EDGES, SQRT_S, _bin_expectation, fit_sidebands, poisson_z, search
 from gaehep.eval.study import Config, collect
@@ -467,7 +475,7 @@ def _load_model(run: str):
     if not weights.exists():
         weights = rdir / "model.pt"
     model = build_model(cfg["model"], **cfg.get("model_args", {}))
-    model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
+    model.load_state_dict(torch.load(require_weights(weights), weights_only=True, map_location="cpu"))
     torch.set_num_threads(int((cfg.get("train") or {}).get("threads", 1)))
     model.eval()
     return model, cfg
@@ -722,7 +730,7 @@ def prepare_run(run: str, log=print) -> None:
     src = results_dir() / "models" / run / "model.pt"
     if not (rdir / "model.pt").exists():
         if not src.exists():
-            raise SystemExit(f"prepare-run: no weights for {run} in {src.parent}")
+            raise FileNotFoundError(f"prepare-run: no weights for {run} in {src.parent}; {RESTORE_HINT}")
         shutil.copy2(src, rdir / "model.pt")
     p = rdir / "scores.npz"
     if p.exists() and "bkg_val" in np.load(p).files:

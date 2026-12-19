@@ -121,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--name", default=None)
     d.add_argument("--set", action="append", default=[], help="override, e.g. train.epochs=5")
     d.add_argument("--bkg-events", type=int, default=None, help="background-validation events to score")
+    ra = sub.add_parser("restore-archive", help="restore the archived checkpoints / figures from git history")
+    ra.add_argument("--what", choices=("models", "figures", "all"), default="all")
     sub.add_parser("dev-report", help="table of all dev runs -> results/dev/summary.md")
     sub.add_parser("dev-rescore", help="recompute dev metrics from saved validation scores")
     de = sub.add_parser("dev-eval", help="dev metrics (validation splits) of a fully trained run")
@@ -309,6 +311,15 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "eval-scores":  # before importing the training code (torch): this needs only numpy
         return _eval_scores(a)
+    if a.cmd == "restore-archive":
+        from gaehep.archive import restore_archive
+
+        try:
+            n = restore_archive(a.what)
+        except (RuntimeError, ValueError) as err:
+            raise SystemExit(str(err)) from None
+        print(f"restored {n} files ({a.what})")
+        return 0
     if a.cmd == "study-table":
         from gaehep.eval.study import study_table
 
