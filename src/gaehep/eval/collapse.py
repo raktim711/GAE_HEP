@@ -22,7 +22,7 @@ import torch
 import torch.nn.functional as F
 import yaml
 
-from gaehep.config import results_dir, run_metadata, save_json
+from gaehep.config import require_weights, results_dir, run_metadata, save_json
 
 LAYERS = ("conv1", "conv_mid", "conv2")
 
@@ -88,7 +88,7 @@ def collapse_study(
         d = results_dir() / "dev" / run
         cfg = yaml.safe_load((d / "config.yaml").read_text())
         m = build_model(cfg["model"], **cfg["model_args"])
-        m.load_state_dict(torch.load(d / "model.pt", weights_only=True, map_location="cpu"))
+        m.load_state_dict(torch.load(require_weights(d / "model.pt"), weights_only=True, map_location="cpu"))
         out["trained"][run] = layer_shares(m.eval(), b)
         log(f"[collapse] {run} trained: " + " / ".join(f"{v:.2g}" for v in out["trained"][run]))
     save_json({**out, **run_metadata()}, results_dir() / "legacy_collapse.json")

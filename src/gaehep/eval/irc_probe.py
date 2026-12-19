@@ -32,7 +32,7 @@ import yaml
 from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score
 
-from gaehep.config import SR_MJJ, results_dir, run_metadata, save_json
+from gaehep.config import SR_MJJ, require_weights, results_dir, run_metadata, save_json
 from gaehep.data.dataset import JetPool, Scaler, make_batch
 from gaehep.models import build_model
 from gaehep.train.loop import score_pool
@@ -141,7 +141,9 @@ def probe(
     bkg = data.pool("bkg_val", n_events, mjj=SR)
     sig = data.pool("sig_val", n_events, mjj=SR)
     model = build_model(cfg["model"], **cfg.get("model_args", {}))
-    model.load_state_dict(torch.load(run_dir / "model.pt", weights_only=True, map_location="cpu"))
+    model.load_state_dict(
+        torch.load(require_weights(run_dir / "model.pt"), weights_only=True, map_location="cpu")
+    )
     model.eval()
 
     def sc(p: JetPool) -> np.ndarray:

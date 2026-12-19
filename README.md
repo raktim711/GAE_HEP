@@ -181,6 +181,15 @@ score kinds), seed confirmation, the best configuration with five seeds on the t
 decorrelation, bump hunt, weak supervision) and scale variants of it (100 constituents, wider or deeper
 encoder, more decoder points, more jets per epoch); every step is idempotent, so reruns reuse finished runs.
 
+## Large files (checkpoints and per-run figures)
+
+The model checkpoints (`results/models/*/model.pt`) and the per-run figures (`results/runs/*/figures/*.png`) were
+moved out of the working tree on this branch to keep clones light.  They are kept in git history at commit
+`86bb8a2`.  `make restore-archive` (or `gaehep restore-archive [--what models|figures|all]`) brings them back as
+untracked, git-ignored files, so `git status` stays clean; it needs network access to GitHub if that commit is
+not already in your clone.  `git clone --depth 1` now gives a light checkout.  The full history still contains
+the files, so a full clone is not smaller.
+
 ## Layout
 
 ```

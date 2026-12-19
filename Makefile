@@ -6,10 +6,14 @@ CLI := $(PY) -m gaehep.cli
 # `make smoke` writes its synthetic dataset and results here (the directory is deleted first)
 SCRATCH ?= /tmp/gaehep_smoke
 
-.PHONY: setup data data-blackbox download preprocess tables splits test lint smoke baselines report train-% flow-% qn-%
+.PHONY: setup data data-blackbox download preprocess tables splits test lint smoke baselines report train-% flow-% qn-% restore-archive
 
 setup:
 	$(PY) -m pip install -e ".[dev]"
+
+# bring back the checkpoints and per-run figures kept in the archive commit (needs network access to GitHub)
+restore-archive:
+	$(CLI) restore-archive
 
 data: download preprocess tables splits
 

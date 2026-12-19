@@ -411,6 +411,7 @@ def _cases(cfg: str):
             {"stages": ("train", "score")},
         ),
         (["dev", cfg, "--bkg-events", "7"], f"{dv}.dev_run", (None, "tiny"), {"bkg_events": 7}),
+        (["restore-archive", "--what", "models"], "gaehep.archive.restore_archive", ("models",), {}),
         (["dev-report"], f"{dv}.dev_report", (), {}),
         (["dev-rescore"], f"{dv}.dev_rescore", (), {}),
         (["dev-eval", "r"], f"{dv}.dev_eval_run", ("r",), {}),
